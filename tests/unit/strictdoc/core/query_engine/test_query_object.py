@@ -1,7 +1,10 @@
+import pytest
+
 from strictdoc.core.query_engine.query_object import QueryObject
 from strictdoc.core.query_engine.query_reader import QueryReader
 from strictdoc.formats.sdoc.models.node import SDocNode
 from strictdoc.formats.sdoc.models.object_factory import SDocObjectFactory
+from strictdoc.formats.sdoc.reader import SDReader
 from tests.unit.helpers.document_builder import DocumentBuilder
 
 
@@ -95,3 +98,36 @@ def test_70_any_all_none_in_expressions_evaluate_node_text_field() -> None:
         is True
     )
     assert evaluate_node_query('none(["Other"]) in node["TITLE"]', node) is True
+
+
+@pytest.mark.parametrize(
+    "field_name", ["CHECKMODE", "CHECK_MODE", "CHECK-MODE"]
+)
+def test_80_query_custom_field(field_name: str) -> None:
+    document = SDReader.read(f"""\
+[DOCUMENT]
+TITLE: Field query
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: {field_name}
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+
+[REQUIREMENT]
+UID: DEMO-1
+{field_name}: Inspection
+STATEMENT: A document with a custom field.
+""")
+    node = document.section_contents[0]
+    assert isinstance(node, SDocNode)
+    assert evaluate_node_query(f'node["{field_name}"] == "Inspection"', node)
+    assert not evaluate_node_query(f'node["{field_name}"] == "Review"', node)

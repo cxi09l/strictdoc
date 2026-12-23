@@ -83,7 +83,7 @@ StringListExpression:
 ;
 
 NodeFieldExpression:
-  'node["' field_name = /[A-Za-z0-9]+/ '"]'
+  'node["' field_name = /[A-Za-z0-9][A-Za-z0-9_-]*/ '"]'
 ;
 
 NodeContainsExpression:
